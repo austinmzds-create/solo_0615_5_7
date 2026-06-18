@@ -491,4 +491,14 @@ export const stats = {
   })
 }
 
+const _snapTicketTypes = JSON.stringify(initialTicketTypes)
+const _snapOrders = JSON.stringify(initialOrders)
+const _snapReservations = JSON.stringify(initialReservations)
+
+export function resetStore() {
+  store.ticketTypes.splice(0, store.ticketTypes.length, ...JSON.parse(_snapTicketTypes))
+  store.orders.splice(0, store.orders.length, ...JSON.parse(_snapOrders))
+  store.reservations.splice(0, store.reservations.length, ...JSON.parse(_snapReservations))
+}
+
 export { todayStr, isToday }
