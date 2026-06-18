@@ -59,6 +59,41 @@
       </el-col>
     </el-row>
 
+    <el-row v-if="stats.lowStockCount.value > 0" :gutter="20" style="margin-top: 20px">
+      <el-col :span="24">
+        <el-card class="low-stock-alert" shadow="hover">
+          <div class="low-stock-alert-content">
+            <div class="low-stock-alert-icon">
+              <el-icon :size="32"><Warning /></el-icon>
+            </div>
+            <div class="low-stock-alert-info">
+              <div class="low-stock-alert-title">
+                低库存提醒
+                <el-tag type="danger" effect="dark" size="small" class="low-stock-count-tag">
+                  {{ stats.lowStockCount.value }} 种票库存不足
+                </el-tag>
+              </div>
+              <div class="low-stock-alert-list">
+                <el-tag
+                  v-for="ticket in stats.lowStockTickets.value"
+                  :key="ticket.id"
+                  type="danger"
+                  effect="light"
+                  size="small"
+                  style="margin-right: 8px; margin-bottom: 4px"
+                >
+                  {{ ticket.name }}（剩余 {{ ticket.stock }} 张）
+                </el-tag>
+              </div>
+            </div>
+            <el-button type="danger" @click="router.push('/ticket-types')">
+              查看详情
+            </el-button>
+          </div>
+        </el-card>
+      </el-col>
+    </el-row>
+
     <el-row :gutter="20" style="margin-top: 20px">
       <el-col :span="14">
         <el-card shadow="hover">
@@ -201,7 +236,8 @@ import {
   Ticket,
   Plus,
   Search,
-  Setting
+  Setting,
+  Warning
 } from '@element-plus/icons-vue'
 import { stats, ticketStore } from '../mock/ticketData'
 
@@ -319,5 +355,79 @@ const totalSalesCount = computed(() =>
   border-radius: 10px;
   font-size: 14px;
   font-weight: 500;
+}
+
+.low-stock-alert {
+  border: 2px solid #fecaca;
+  background: linear-gradient(135deg, #fef2f2, #fff1f2);
+  border-radius: 12px;
+}
+
+.low-stock-alert :deep(.el-card__body) {
+  padding: 20px 24px;
+}
+
+.low-stock-alert-content {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.low-stock-alert-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  flex-shrink: 0;
+  animation: pulse-icon 2s infinite;
+  box-shadow: 0 4px 16px rgba(239, 68, 68, 0.3);
+}
+
+@keyframes pulse-icon {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 4px 16px rgba(239, 68, 68, 0.3);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+  }
+}
+
+.low-stock-alert-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.low-stock-alert-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #991b1b;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.low-stock-count-tag {
+  animation: pulse-tag 2s infinite;
+}
+
+@keyframes pulse-tag {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.low-stock-alert-list {
+  display: flex;
+  flex-wrap: wrap;
 }
 </style>

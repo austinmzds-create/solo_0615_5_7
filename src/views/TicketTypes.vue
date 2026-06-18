@@ -22,11 +22,23 @@
         </div>
       </template>
 
-      <el-table :data="filteredList" stripe style="width: 100%">
+      <el-table :data="filteredList" stripe style="width: 100%" :row-class-name="getRowClassName">
         <el-table-column prop="id" label="票种编号" width="120" />
-        <el-table-column prop="name" label="票种名称" min-width="140">
+        <el-table-column prop="name" label="票种名称" min-width="160">
           <template #default="{ row }">
-            <span style="font-weight: 500">{{ row.name }}</span>
+            <div class="ticket-name-cell">
+              <span style="font-weight: 500">{{ row.name }}</span>
+              <el-tag
+                v-if="isLowStock(row) && row.status === 'on'"
+                type="danger"
+                effect="dark"
+                size="small"
+                class="low-stock-tag"
+              >
+                <el-icon style="margin-right: 2px"><Warning /></el-icon>
+                低库存
+              </el-tag>
+            </div>
           </template>
         </el-table-column>
         <el-table-column prop="scenicSpot" label="所属景区" min-width="180" />
@@ -35,11 +47,21 @@
             <span style="color: #dc2626; font-weight: 600">¥{{ row.price }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="stock" label="库存" width="100" align="center">
+        <el-table-column prop="stock" label="库存" width="140" align="center">
           <template #default="{ row }">
-            <el-tag :type="row.stock < 50 ? 'danger' : row.stock < 100 ? 'warning' : 'success'" size="small">
-              {{ row.stock }}
-            </el-tag>
+            <div class="stock-cell">
+              <el-tag
+                :type="isLowStock(row) ? 'danger' : 'success'"
+                size="small"
+                effect="light"
+                class="stock-tag"
+              >
+                {{ row.stock }} 张
+              </el-tag>
+              <span v-if="isLowStock(row) && row.status === 'on'" class="threshold-hint">
+                阈值 {{ row.lowStockThreshold ?? 50 }}
+              </span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column prop="description" label="说明" min-width="180" show-overflow-tooltip />
@@ -111,6 +133,18 @@
             style="width: 100%"
             controls-position="right"
           />
+        </el-form-item>
+        <el-form-item label="低库存阈值" prop="lowStockThreshold">
+          <el-input-number
+            v-model="formData.lowStockThreshold"
+            :min="0"
+            :step="10"
+            style="width: 100%"
+            controls-position="right"
+          />
+          <div style="font-size: 12px; color: #9ca3af; margin-top: 4px">
+            库存低于此值时将显示低库存提醒
+          </div>
         </el-form-item>
         <el-form-item label="票种说明" prop="description">
           <el-input
@@ -193,10 +227,11 @@
 <script setup lang="ts">
 import { ref, computed, reactive } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Search, Plus } from '@element-plus/icons-vue'
+import { Search, Plus, Warning } from '@element-plus/icons-vue'
 import {
   ticketStore,
   orderStore,
+  isLowStock,
   type TicketType
 } from '../mock/ticketData'
 
@@ -219,6 +254,13 @@ const filteredList = computed(() => {
   return list
 })
 
+function getRowClassName({ row }: { row: TicketType }) {
+  if (isLowStock(row) && row.status === 'on') {
+    return 'low-stock-row'
+  }
+  return ''
+}
+
 const dialogVisible = ref(false)
 const isEdit = ref(false)
 const editingId = ref('')
@@ -228,6 +270,7 @@ const formData = reactive({
   scenicSpot: '张家界国家森林公园',
   price: 100,
   stock: 100,
+  lowStockThreshold: 50,
   description: '',
   status: 'on' as 'on' | 'off'
 })
@@ -236,7 +279,8 @@ const formRules: FormRules = {
   name: [{ required: true, message: '请输入票种名称', trigger: 'blur' }],
   scenicSpot: [{ required: true, message: '请输入景区名称', trigger: 'blur' }],
   price: [{ required: true, message: '请输入价格', trigger: 'blur' }],
-  stock: [{ required: true, message: '请输入库存', trigger: 'blur' }]
+  stock: [{ required: true, message: '请输入库存', trigger: 'blur' }],
+  lowStockThreshold: [{ required: true, message: '请输入低库存阈值', trigger: 'blur' }]
 }
 
 function openCreateDialog() {
@@ -247,6 +291,7 @@ function openCreateDialog() {
     scenicSpot: '张家界国家森林公园',
     price: 100,
     stock: 100,
+    lowStockThreshold: 50,
     description: '',
     status: 'on' as const
   })
@@ -261,6 +306,7 @@ function openEditDialog(row: TicketType) {
     scenicSpot: row.scenicSpot,
     price: row.price,
     stock: row.stock,
+    lowStockThreshold: row.lowStockThreshold ?? 50,
     description: row.description,
     status: row.status
   })
@@ -384,5 +430,56 @@ async function submitSell() {
 .pagination {
   margin-top: 16px;
   justify-content: flex-end;
+}
+
+.ticket-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.low-stock-tag {
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.stock-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.stock-tag {
+  font-weight: 600;
+}
+
+.threshold-hint {
+  font-size: 11px;
+  color: #ef4444;
+}
+
+:deep(.low-stock-row) {
+  background-color: #fef2f2 !important;
+}
+
+:deep(.low-stock-row:hover td) {
+  background-color: #fee2e2 !important;
+}
+
+:deep(.el-table--striped .low-stock-row td) {
+  background-color: #fef2f2 !important;
+}
+
+:deep(.el-table--striped .low-stock-row:hover td) {
+  background-color: #fee2e2 !important;
 }
 </style>

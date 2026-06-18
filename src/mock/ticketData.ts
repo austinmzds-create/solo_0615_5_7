@@ -32,15 +32,23 @@ export const mockUsers: MockUser[] = [
   }
 ]
 
+export const LOW_STOCK_THRESHOLD = 50
+
 export interface TicketType {
   id: string
   name: string
   scenicSpot: string
   price: number
   stock: number
+  lowStockThreshold?: number
   description: string
   status: 'on' | 'off'
   createdAt: string
+}
+
+export function isLowStock(ticket: TicketType): boolean {
+  const threshold = ticket.lowStockThreshold ?? LOW_STOCK_THRESHOLD
+  return ticket.stock <= threshold
 }
 
 export interface Order {
@@ -92,6 +100,7 @@ const initialTicketTypes: TicketType[] = [
     scenicSpot: '张家界国家森林公园',
     price: 228,
     stock: 500,
+    lowStockThreshold: 100,
     description: '包含所有景点的全天游览',
     status: 'on',
     createdAt: '2026-06-10 09:00:00'
@@ -102,6 +111,7 @@ const initialTicketTypes: TicketType[] = [
     scenicSpot: '张家界国家森林公园',
     price: 128,
     stock: 300,
+    lowStockThreshold: 80,
     description: '凭有效学生证购买',
     status: 'on',
     createdAt: '2026-06-10 09:00:00'
@@ -112,6 +122,7 @@ const initialTicketTypes: TicketType[] = [
     scenicSpot: '张家界国家森林公园',
     price: 88,
     stock: 200,
+    lowStockThreshold: 60,
     description: '1.2米-1.5米儿童适用',
     status: 'on',
     createdAt: '2026-06-10 09:00:00'
@@ -121,7 +132,8 @@ const initialTicketTypes: TicketType[] = [
     name: '老人优待票',
     scenicSpot: '张家界国家森林公园',
     price: 68,
-    stock: 150,
+    stock: 45,
+    lowStockThreshold: 50,
     description: '65周岁以上老人凭身份证',
     status: 'on',
     createdAt: '2026-06-10 09:00:00'
@@ -131,7 +143,8 @@ const initialTicketTypes: TicketType[] = [
     name: 'VIP快速通道票',
     scenicSpot: '张家界国家森林公园',
     price: 398,
-    stock: 100,
+    stock: 30,
+    lowStockThreshold: 50,
     description: '含快速通道及导览服务',
     status: 'on',
     createdAt: '2026-06-12 14:00:00'
@@ -467,6 +480,14 @@ export const stats = {
   }),
   recentReservations: computed(() => {
     return [...store.reservations].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5)
+  }),
+  lowStockCount: computed(() => {
+    return store.ticketTypes.filter(t => t.status === 'on' && isLowStock(t)).length
+  }),
+  lowStockTickets: computed(() => {
+    return store.ticketTypes
+      .filter(t => t.status === 'on' && isLowStock(t))
+      .sort((a, b) => a.stock - b.stock)
   })
 }
 
