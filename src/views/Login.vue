@@ -2,14 +2,14 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import { User, Lock } from '@element-plus/icons-vue'
-import { validateLogin } from '../utils/auth'
-import { mockUsers, type MockUser } from '../mock/accounts'
+import { User, Lock, Promotion } from '@element-plus/icons-vue'
+import { mockUsers, type MockUser } from '../mock/ticketData'
 
 const router = useRouter()
 
-const REMEMBERED_USERNAME_KEY = 'smart_campus_remembered_username'
-const CURRENT_USER_KEY = 'smart_campus_current_user'
+const REMEMBERED_USERNAME_KEY = 'ticket_remembered_username'
+const TOKEN_KEY = 'token'
+const CURRENT_USER_KEY = 'ticket_current_user'
 
 const loginFormRef = ref<FormInstance>()
 const loading = ref(false)
@@ -47,23 +47,21 @@ const handleLogin = async () => {
 
     loading.value = true
     setTimeout(() => {
-      const result = validateLogin(loginForm.username, loginForm.password)
-      if (result.success && result.user) {
+      const user = mockUsers.find(
+        (u: MockUser) => u.username === loginForm.username && u.password === loginForm.password
+      )
+      if (user) {
         if (rememberMe.value) {
           localStorage.setItem(REMEMBERED_USERNAME_KEY, loginForm.username)
         } else {
           localStorage.removeItem(REMEMBERED_USERNAME_KEY)
         }
-        localStorage.setItem(CURRENT_USER_KEY, result.user.username)
-        ElMessage.success(result.message)
-
-        if (result.user.role === 'teacher') {
-          router.replace('/leave-approval')
-        } else {
-          ElMessage.info('当前仅支持教师端请假审批功能')
-        }
+        localStorage.setItem(TOKEN_KEY, 'mock-token-' + Date.now())
+        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user))
+        ElMessage.success(`欢迎回来，${user.name}！`)
+        router.replace('/dashboard')
       } else {
-        ElMessage.error(result.message)
+        ElMessage.error('账号或密码错误')
       }
       loading.value = false
     }, 500)
@@ -73,9 +71,17 @@ const handleLogin = async () => {
 
 <template>
   <div class="login-container">
+    <div class="bg-decoration"></div>
     <div class="login-card">
-      <h1 class="system-title">智慧校园管理系统</h1>
-      <h2 class="system-subtitle">Smart Campus Management System</h2>
+      <div class="logo-wrap">
+        <div class="logo-icon">
+          <el-icon :size="40"><Promotion /></el-icon>
+        </div>
+        <div>
+          <h1 class="system-title">文旅票务工作台</h1>
+          <h2 class="system-subtitle">Cultural Tourism Ticket Workbench</h2>
+        </div>
+      </div>
 
       <el-form
         ref="loginFormRef"
@@ -129,7 +135,8 @@ const handleLogin = async () => {
           v-for="user in mockUsers"
           :key="user.role"
           :title="`${user.roleLabel}：${user.username} / ${user.password}（${user.name}）`"
-          type="info"
+          type="success"
+          effect="light"
           :closable="false"
           show-icon
           class="account-item"
@@ -145,32 +152,63 @@ const handleLogin = async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #0f766e 0%, #166534 50%, #14532d 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.bg-decoration {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(34, 197, 94, 0.3) 0%, transparent 40%),
+    radial-gradient(circle at 80% 80%, rgba(20, 184, 166, 0.25) 0%, transparent 40%),
+    radial-gradient(circle at 50% 100%, rgba(22, 101, 52, 0.4) 0%, transparent 50%);
 }
 
 .login-card {
-  width: 420px;
-  padding: 40px;
+  width: 440px;
+  padding: 44px 40px;
   background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  border-radius: 16px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.3);
+  position: relative;
+  z-index: 1;
+}
+
+.logo-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 36px;
+}
+
+.logo-icon {
+  width: 64px;
+  height: 64px;
+  background: linear-gradient(135deg, #22c55e, #14b8a6);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(34, 197, 94, 0.35);
 }
 
 .system-title {
-  text-align: center;
-  margin: 0 0 8px;
-  font-size: 28px;
-  font-weight: 600;
-  color: #303133;
+  margin: 0 0 6px;
+  font-size: 26px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: 1px;
 }
 
 .system-subtitle {
-  text-align: center;
-  margin: 0 0 32px;
-  font-size: 14px;
+  margin: 0;
+  font-size: 13px;
   font-weight: 400;
-  color: #909399;
-  letter-spacing: 1px;
+  color: #64748b;
+  letter-spacing: 0.5px;
 }
 
 .login-form {
@@ -179,9 +217,16 @@ const handleLogin = async () => {
 
 .login-btn {
   width: 100%;
-  height: 44px;
+  height: 46px;
   font-size: 16px;
   letter-spacing: 8px;
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  border: none;
+  border-radius: 10px;
+}
+
+.login-btn:hover {
+  background: linear-gradient(135deg, #16a34a, #15803d);
 }
 
 .test-accounts {

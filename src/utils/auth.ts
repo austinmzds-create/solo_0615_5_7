@@ -1,4 +1,4 @@
-import { mockUsers, type MockUser } from '../mock/accounts'
+import { mockUsers, type MockUser } from '../mock/ticketData'
 
 export interface LoginResult {
   success: boolean
@@ -12,7 +12,7 @@ export function validateLogin(username: string, password: string): LoginResult {
       success: false, message: '请输入账号和密码' }
   }
 
-  const user = mockUsers.find((u) => u.username === username)
+  const user = mockUsers.find((u: MockUser) => u.username === username)
 
   if (!user) {
     return {

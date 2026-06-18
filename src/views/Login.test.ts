@@ -1,13 +1,19 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
+import { createRouter, createWebHistory } from 'vue-router'
 import Login from './Login.vue'
-import { mockUsers } from '../mock/accounts'
+import { mockUsers } from '../mock/ticketData'
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [{ path: '/dashboard', component: {} }]
+})
 
 const mountLogin = () => {
   return mount(Login, {
     global: {
-      plugins: [ElementPlus]
+      plugins: [ElementPlus, router]
     }
   })
 }
@@ -41,8 +47,9 @@ describe('Login.vue', () => {
   })
 
   describe('三类测试账号登录成功', () => {
-    it.each(mockUsers)('应成功登录 %s 账号', async (user) => {
+    it.each(mockUsers)('应成功登录 %s 账号', async (user: any) => {
       const wrapper = mountLogin()
+      const routerPushSpy = vi.spyOn(wrapper.vm.$router, 'replace')
 
       await fillLoginForm(wrapper, user.username, user.password)
       await clickLoginButton(wrapper)
@@ -50,9 +57,8 @@ describe('Login.vue', () => {
       await vi.advanceTimersByTimeAsync(600)
       await wrapper.vm.$nextTick()
 
-      expect(wrapper.text()).toContain('登录成功')
-      expect(wrapper.text()).toContain(user.name)
-      expect(wrapper.text()).toContain(user.roleLabel)
+      expect(localStorage.getItem('token')).toBeTruthy()
+      expect(routerPushSpy).toHaveBeenCalledWith('/dashboard')
     })
   })
 
@@ -159,8 +165,8 @@ describe('Login.vue', () => {
     })
   })
 
-  describe('登录成功后展示用户姓名和角色', () => {
-    it('管理员登录成功后应显示姓名和管理员角色', async () => {
+  describe('登录成功后存储用户信息并跳转', () => {
+    it('管理员登录成功后应存储用户信息', async () => {
       const wrapper = mountLogin()
       const admin = mockUsers[0]
 
@@ -170,42 +176,40 @@ describe('Login.vue', () => {
       await vi.advanceTimersByTimeAsync(600)
       await wrapper.vm.$nextTick()
 
-      const successSection = wrapper.find('.success-card')
-      expect(successSection.exists()).toBe(true)
-      expect(successSection.text()).toContain(admin.name)
-      expect(successSection.text()).toContain(admin.roleLabel)
+      const storedUser = JSON.parse(localStorage.getItem('ticket_current_user') || '{}')
+      expect(storedUser.name).toBe(admin.name)
+      expect(storedUser.roleLabel).toBe(admin.roleLabel)
+      expect(localStorage.getItem('token')).toBeTruthy()
     })
 
-    it('教师登录成功后应显示姓名和教师角色', async () => {
+    it('售票员登录成功后应存储用户信息', async () => {
       const wrapper = mountLogin()
-      const teacher = mockUsers[1]
+      const operator = mockUsers[1]
 
-      await fillLoginForm(wrapper, teacher.username, teacher.password)
+      await fillLoginForm(wrapper, operator.username, operator.password)
       await clickLoginButton(wrapper)
 
       await vi.advanceTimersByTimeAsync(600)
       await wrapper.vm.$nextTick()
 
-      const successSection = wrapper.find('.success-card')
-      expect(successSection.exists()).toBe(true)
-      expect(successSection.text()).toContain(teacher.name)
-      expect(successSection.text()).toContain(teacher.roleLabel)
+      const storedUser = JSON.parse(localStorage.getItem('ticket_current_user') || '{}')
+      expect(storedUser.name).toBe(operator.name)
+      expect(storedUser.roleLabel).toBe(operator.roleLabel)
     })
 
-    it('学生登录成功后应显示姓名和学生角色', async () => {
+    it('检票员登录成功后应存储用户信息', async () => {
       const wrapper = mountLogin()
-      const student = mockUsers[2]
+      const checker = mockUsers[2]
 
-      await fillLoginForm(wrapper, student.username, student.password)
+      await fillLoginForm(wrapper, checker.username, checker.password)
       await clickLoginButton(wrapper)
 
       await vi.advanceTimersByTimeAsync(600)
       await wrapper.vm.$nextTick()
 
-      const successSection = wrapper.find('.success-card')
-      expect(successSection.exists()).toBe(true)
-      expect(successSection.text()).toContain(student.name)
-      expect(successSection.text()).toContain(student.roleLabel)
+      const storedUser = JSON.parse(localStorage.getItem('ticket_current_user') || '{}')
+      expect(storedUser.name).toBe(checker.name)
+      expect(storedUser.roleLabel).toBe(checker.roleLabel)
     })
   })
 })

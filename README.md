@@ -1,5 +1,111 @@
-# Vue 3 + TypeScript + Vite
+# 文旅票务基础工作台
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+基于 Vue 3 + TypeScript + Vite + Element Plus 构建的文旅景区票务管理工作台前端项目，使用模拟数据驱动，无需后端即可完整体验。
 
-Learn more about the recommended Project Setup and IDE Support in the [Vue Docs TypeScript Guide](https://vuejs.org/guide/typescript/overview.html#project-setup).
+## 功能模块
+
+| 模块 | 说明 |
+| --- | --- |
+| 🏠 工作台首页 | 今日售票、待核销、今日预约量等核心指标，按票种分布统计、快捷操作入口、最近订单/预约 |
+| 🎫 景区票种 | 票种增删改查、上下架开关、库存管理、**直接售票登记**（数据同步至订单与统计） |
+| ✅ 订单核销 | 订单号查询、快捷待核销标签、确认核销/退款、订单列表筛选 |
+| 📅 游客预约 | 新增预约、状态确认/取消、**预约转售票订单**（同步生成订单并扣减库存）、条件筛选 |
+
+所有模块共享同一份响应式模拟数据（`src/mock/ticketData.ts`），在票种模块新增售票、订单核销、预约转单等操作均会实时体现在首页统计中。
+
+## 技术栈
+
+- Vue 3.5 + `<script setup>` SFC
+- TypeScript 6
+- Vite 8
+- Element Plus 2.14（中文语言包）
+- Vue Router 4
+- Vitest 4（测试）
+
+## 启动方式
+
+### 环境要求
+
+- Node.js >= 18
+
+### 安装依赖
+
+```bash
+npm install
+```
+
+### 本地开发
+
+```bash
+npm run dev
+```
+
+启动后默认访问 http://localhost:5173 ，若端口被占用 Vite 会自动分配新端口（实际以终端输出为准）。
+
+登录后进入工作台首页，可查看今日售票、待核销、今日预约量等核心统计数据。
+
+### 数据联动说明
+
+所有模块共享同一份响应式模拟数据，操作会实时联动：
+
+1. **景区票种 → 售票登记**：新增售票会生成订单、扣减库存，首页「今日售票」实时更新
+2. **订单核销 → 确认核销**：核销后订单状态变更，首页「待核销」「今日已核销」实时更新
+3. **游客预约 → 转订单**：将预约转为售票订单，同步生成订单并扣减库存
+
+### 构建生产包
+
+```bash
+npm run build
+```
+
+### 本地预览构建产物
+
+```bash
+npm run preview
+```
+
+### 运行测试
+
+```bash
+npm run test
+```
+
+## 测试账号
+
+登录页显示的模拟账号（任意账号均可进入工作台）：
+
+| 角色 | 账号 | 密码 |
+| --- | --- | --- |
+| 系统管理员 | admin | 123456 |
+| 售票操作员 | operator | 123456 |
+| 检票核销员 | checker | 123456 |
+
+## 目录结构
+
+```
+src/
+├── layouts/
+│   └── WorkbenchLayout.vue   # 工作台整体布局（侧边栏+顶栏+内容区）
+├── views/
+│   ├── Login.vue             # 登录页
+│   ├── Dashboard.vue         # 工作台首页统计
+│   ├── TicketTypes.vue       # 景区票种管理 + 售票登记
+│   ├── OrderVerify.vue       # 订单核销
+│   └── Reservations.vue      # 游客预约
+├── mock/
+│   └── ticketData.ts         # 统一模拟数据 & 响应式 Store（票种/订单/预约/统计）
+├── router/
+│   └── index.ts              # 路由配置（含登录守卫）
+└── main.ts                   # 入口
+```
+
+## 模拟数据说明
+
+模拟数据通过 `src/mock/ticketData.ts` 中的 `reactive` 对象统一管理：
+
+- **`ticketStore`**：票种 CRUD + 上下架
+- **`orderStore`**：订单创建 + 核销 + 退款
+- **`reservationStore`**：预约创建 + 确认 + 取消
+- **`stats`**：基于 computed 的实时统计（今日售票、待核销、预约量、按票种分布等）
+
+所有操作均会直接修改内存中的 reactive 对象，刷新浏览器会重置为初始数据。
