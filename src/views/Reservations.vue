@@ -125,10 +125,10 @@
             <el-table-column label="状态" width="100" align="center">
               <template #default="{ row }">
                 <el-tag
-                  :type="row.status === 'pending' ? 'warning' : row.status === 'confirmed' ? 'success' : 'info'"
+                  :type="getStatusType(row.status)"
                   size="small"
                 >
-                  {{ row.status === 'pending' ? '待确认' : row.status === 'confirmed' ? '已确认' : '已取消' }}
+                  {{ getStatusLabel(row.status) }}
                 </el-tag>
               </template>
             </el-table-column>
@@ -142,7 +142,7 @@
                   @click="handleConfirm(row)"
                 >确认</el-button>
                 <el-button
-                  v-if="row.status !== 'cancelled'"
+                  v-if="row.status === 'pending' || row.status === 'confirmed'"
                   type="warning"
                   link
                   @click="handleCancel(row)"
@@ -187,7 +187,7 @@ const pendingCount = computed(() =>
 )
 const todayCount = computed(() =>
   reservationStore.all()
-    .filter(r => r.visitDate === todayStr() && r.status !== 'cancelled')
+    .filter(r => r.visitDate === todayStr() && r.status !== 'cancelled' && r.status !== 'converted')
     .reduce((s, r) => s + r.quantity, 0)
 )
 
@@ -233,6 +233,26 @@ const formRules: FormRules = {
 const selectedTicket = computed(() =>
   availableTickets.value.find(t => t.id === formData.ticketTypeId)
 )
+
+function getStatusType(status: string) {
+  switch (status) {
+    case 'pending': return 'warning'
+    case 'confirmed': return 'success'
+    case 'converted': return 'primary'
+    case 'cancelled': return 'info'
+    default: return 'info'
+  }
+}
+
+function getStatusLabel(status: string) {
+  switch (status) {
+    case 'pending': return '待确认'
+    case 'confirmed': return '已确认'
+    case 'converted': return '已转单'
+    case 'cancelled': return '已取消'
+    default: return status
+  }
+}
 
 function disabledDate(date: Date) {
   const today = new Date()
@@ -294,6 +314,10 @@ function handleCancel(row: Reservation) {
 }
 
 function handleConvert(row: Reservation) {
+  if (row.status !== 'confirmed') {
+    ElMessage.warning('该预约不可转单')
+    return
+  }
   const ticket = ticketStore.all().find(t => t.id === row.ticketTypeId)
   const price = ticket ? ticket.price : 0
   ElMessageBox.confirm(
@@ -302,6 +326,11 @@ function handleConvert(row: Reservation) {
     { type: 'info', confirmButtonText: '确认转换', cancelButtonText: '取消' }
   )
     .then(() => {
+      const converted = reservationStore.convert(row.id)
+      if (!converted) {
+        ElMessage.error('转单失败，该预约状态已变更')
+        return
+      }
       orderStore.create({
         ticketTypeId: row.ticketTypeId,
         ticketTypeName: row.ticketTypeName,

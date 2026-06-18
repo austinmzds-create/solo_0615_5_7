@@ -67,7 +67,7 @@ export interface Reservation {
   visitorPhone: string
   visitDate: string
   quantity: number
-  status: 'pending' | 'confirmed' | 'cancelled'
+  status: 'pending' | 'confirmed' | 'cancelled' | 'converted'
   createdAt: string
 }
 
@@ -405,6 +405,14 @@ export const reservationStore = {
       return r
     }
     return null
+  },
+  convert(id: string) {
+    const r = store.reservations.find(x => x.id === id)
+    if (r && r.status === 'confirmed') {
+      r.status = 'converted'
+      return r
+    }
+    return null
   }
 }
 
@@ -426,7 +434,7 @@ export const stats = {
   }),
   todayReservations: computed(() => {
     return store.reservations
-      .filter(r => r.visitDate === todayStr() && r.status !== 'cancelled')
+      .filter(r => r.visitDate === todayStr() && r.status !== 'cancelled' && r.status !== 'converted')
       .reduce((sum, r) => sum + r.quantity, 0)
   }),
   pendingReservations: computed(() => {
